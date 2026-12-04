@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mathyu</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--fg:#111;--bg:#fff;--bg-grad:linear-gradient(160deg,#ffffff 0%,#f1f2f5 50%,#e2e7ee 100%);--side:#f1f1f1;--btn:#e2e2e2;--blk:#ececec;--mute:#777;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;height:100%;background:var(--bg-grad) no-repeat fixed;background-color:var(--bg);color:var(--fg);transition:color .4s;font-family:'Inter Tight',system-ui,sans-serif;font-size:14px;line-height:1.15;letter-spacing:-.01em;overflow:hidden}
+a{color:inherit}
+.ui{position:absolute;inset:0;z-index:20;pointer-events:none}
+.ui a,.ui .name{pointer-events:auto}
+.logo{position:absolute;left:12px;top:calc(2px + env(safe-area-inset-top,0px));margin:0;font-weight:400;font-size:clamp(52px,6vw,120px);line-height:1;letter-spacing:-.045em}
+.logo sup{font-size:.2em;position:relative;top:.3em;margin-left:.15em;letter-spacing:0;vertical-align:top}
+.nav{position:absolute;left:75%;top:calc(10px + env(safe-area-inset-top,0px));font-weight:500}
+.nav a{text-decoration:none}
+.nav a.cur{text-decoration:underline;text-underline-offset:3px}
+.about{position:absolute;left:75%;top:calc(62px + env(safe-area-inset-top,0px));width:min(290px,22vw)}
+.about p{margin:0 0 20px}
+.about a{text-decoration:none;border-bottom:1px solid}
+.list{position:absolute;left:13px;top:50%;width:0;height:0}
+.name{position:absolute;left:0;top:0;white-space:nowrap;cursor:pointer;will-change:transform}
+.row{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap}
+#idx{right:14px}
+#stage{position:absolute;inset:0;z-index:1;display:grid;place-items:center}
+#ring{position:relative;width:0;height:0}
+.item{position:absolute;left:0;top:0;width:var(--w);height:calc(var(--w)*1.25);margin:calc(var(--w)*-.625) 0 0 calc(var(--w)*-.5);display:block;color:inherit;text-decoration:none}
+.card{position:relative;width:100%;height:100%;border-radius:12px;overflow:hidden;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.card::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.38);opacity:0;transition:opacity .3s}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.item:hover .card,.item.on .card{transform:scale(1.7)}
+.item:hover .card::after,.item.on .card::after{opacity:1}
+.label{position:absolute;left:50%;top:50%;width:calc(var(--w)*1.4);transform:translate(-50%,-50%);text-align:center;color:#fff;font-size:calc(14px / var(--is,1));line-height:1.2;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none}
+.item:hover .label,.item.on .label{opacity:1}
+a:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+.ui button{pointer-events:auto}
+.modes{display:flex;gap:8px;margin-top:2px}
+.modes button{width:34px;height:34px;padding:0;display:grid;place-items:center;border:1px solid var(--fg);border-radius:8px;background:transparent;color:var(--fg);cursor:pointer;transition:background .2s,color .2s}
+.modes button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+body.h .item:hover .card,body.h .item.on .card{transform:scale(1.06)}
+body.h .label{width:calc(var(--w)*.9)}
+#ring{visibility:hidden}
+.name,#idx{opacity:0}
+body:not(.ready) #stage{pointer-events:none}
+.anim{opacity:0;transform:translateY(18px);transition:opacity 1s ease var(--d,0s),transform 1.1s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+body.ready .anim{opacity:1;transform:none}
+@media (max-width:700px){.about p{display:none}.about{left:auto;right:16px;top:calc(40px + env(safe-area-inset-top,0px));width:auto}.nav{left:auto;right:16px}.list{left:16px}}
+/* ---- Página de proyecto ---- */
+#proj{position:fixed;inset:0;z-index:50;background:var(--bg-grad);display:grid;grid-template-columns:clamp(240px,22vw,340px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);opacity:0;visibility:hidden;transform:translateY(24px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1),visibility 0s .6s;font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace;font-size:10px;line-height:1.55;text-transform:uppercase;letter-spacing:.01em}
+#proj.open{opacity:1;visibility:visible;transform:none;transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.pside{background:var(--side);padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:26px;overflow:auto;min-height:0}
+.back{align-self:flex-start;font:inherit;text-transform:uppercase;background:var(--btn);color:var(--fg);border:0;border-radius:4px;padding:5px 10px;cursor:pointer;transition:background .2s}
+.back:hover{filter:brightness(.92)}
+.ptext{display:flex;flex-direction:column;gap:22px}
+.ptext h2{margin:0;font:inherit;font-weight:500;color:#111}
+.ptext p{margin:0}
+.plabel{color:#9a9a9a;margin-bottom:6px}
+.meta{margin:auto 0 0;display:grid;gap:5px}
+.meta div{display:flex;justify-content:space-between;gap:12px}
+.meta dt{color:#9a9a9a}
+.meta dd{margin:0;text-align:right}
+.pgal{overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:max-content;gap:4px;align-content:start;align-items:start;min-height:0}
+.blk{position:relative;display:block;width:100%;height:0;padding-bottom:100%;min-height:0;overflow:hidden;background:var(--blk);color:#aaa;font-size:10px;line-height:1}
+.blk.full{grid-column:1/-1;padding-bottom:56.25%}
+.blk>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.blk.full>img{object-fit:cover}
+#proj.open .blk{animation:up .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*80ms + 250ms)}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+@media (max-width:700px){#proj{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto}.pside,.pgal{overflow:visible}.meta{margin-top:0}}
+/* ---- Carrusel de la imagen 1 ---- */
+.car-slides,.car-slide{position:absolute;inset:0}
+.car-slide{transition:transform 1.8s cubic-bezier(.4,0,.2,1),opacity 1.8s ease;will-change:transform,opacity}
+.car-slide img{width:100%;height:100%;object-fit:cover;display:block}
+#proj .blk img{opacity:0;transition:opacity 1.6s ease}
+#proj .blk img.ok{opacity:1}
+.car-btn{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;padding:0;border:0;border-radius:50%;background:none;color:#fff;filter:drop-shadow(0 1px 5px rgba(0,0,0,.5));display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1);z-index:2}
+.car-btn svg{width:30px;height:30px}
+.car-btn.prev{left:16px;transform:translateX(-12px)}
+.car-btn.next{right:16px;transform:translateX(12px)}
+.car:hover .car-btn,.car-btn:focus-visible{opacity:1;transform:none}
+.car .car-btn:hover{transform:scale(1.15)}
+.car-dots{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:8px;z-index:2}
+.car-dot{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(0,0,0,.25);cursor:pointer;transition:background .3s,transform .3s}
+.car-dot.on{background:#fff;transform:scale(1.3)}
+@media (hover:none){.car-btn{opacity:.9;transform:none!important;width:36px;height:36px;margin-top:-18px}}
+/* ---- Sobre mi ---- */
+#aboutpg{position:fixed;inset:0;z-index:15;background:var(--bg-grad);overflow:auto;display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:translateY(24px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1),visibility 0s .6s}
+#aboutpg.open{opacity:1;visibility:visible;transform:none;transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.ab-wrap{width:min(1000px,calc(100% - 48px));margin:auto;padding:max(150px,18vh) 0 40px;display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.ab-photo{margin:0;aspect-ratio:7/10;background:var(--blk);overflow:hidden;display:grid;place-items:center;color:#aaa;font-size:11px;letter-spacing:.08em}
+.ab-photo{position:relative}
+.ab-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .01s .45s}
+.ab-photo img.on{opacity:1;z-index:1;transition:opacity .45s ease}
+.ab-photo.multi{cursor:pointer}
+.ab-title{margin:0 0 28px;font-weight:400;font-size:clamp(44px,7vw,104px);line-height:.95;letter-spacing:-.06em;text-transform:uppercase}
+.ab-intro{margin:0 0 30px;color:var(--mute);font-size:13px;line-height:1.5;max-width:46ch}
+.ab-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px 32px;font-size:12px;line-height:1.5;color:var(--mute)}
+.ab-grid h3{margin:0 0 6px;font-size:12px;font-weight:500;color:var(--fg)}
+.ab-grid p{margin:0 0 10px}
+.ab-grid a{color:inherit}
+.ab-foot{padding:24px 0 calc(24px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--mute);font-size:11px}
+#aboutpg.open .ab-photo,#aboutpg.open .ab-text>*{animation:up .9s cubic-bezier(.2,.7,.2,1) both}
+#aboutpg.open .ab-photo{animation-delay:.05s}
+#aboutpg.open .ab-text>:nth-child(1){animation-delay:.15s}
+#aboutpg.open .ab-text>:nth-child(2){animation-delay:.25s}
+#aboutpg.open .ab-text>:nth-child(3){animation-delay:.35s}
+body.pg-about .about p,body.pg-about #gridmodes{visibility:hidden}
+@media (max-width:700px){.ab-wrap{grid-template-columns:1fr;padding-top:140px}.ab-photo{width:62%}}
+/* ---- Tema ---- */
+.modes+.modes{margin-top:8px}
+.ic-sun{display:none}
+.dark .ic-sun{display:block}
+.dark .ic-moon{display:none}
+:root.dark{--fg:#eee;--bg:#111;--bg-grad:linear-gradient(160deg,#1b1d22 0%,#121316 50%,#0b0d11 100%);--side:#1a1a1a;--btn:#2c2c2c;--blk:#232323;--mute:#9a9a9a;color-scheme:dark}
+/* ---- Idioma / ocultar lista en Sobre mi ---- */
+.ic-en{display:none}
+.en .ic-en{display:block}
+.en .ic-es{display:none}
+body.pg-about .list,body.pg-about #idx{opacity:0;visibility:hidden}
+
+</style>
+</head>
+<body>
+<div class="ui">
+  <h1 class="logo anim" style="--d:.1s">Mathyu<sup>&reg;</sup></h1>
+  <nav class="nav anim" style="--d:.25s"><a class="cur" href="#trabajos" data-i="nav_work">Trabajos</a>, <a href="#sobre-mi" data-i="nav_about">Sobre mi</a></nav>
+  <div class="about">
+    <p class="anim" style="--d:.4s" data-i="intro">Estudio personal de diseño gráfico. Cada proyecto se convierte en un caso de estudio, desarrollado con cuidado y atención al detalle.</p>
+    <p class="anim" style="--d:.55s"><span data-i="contact">Contacto:</span><br><a href="mailto:mat.cascante@gmail.com">mat.cascante@gmail.com</a></p>
+    <div class="modes anim" id="gridmodes" style="--d:.7s">
+      <button data-mode="circle" aria-pressed="true" aria-label="Modo círculo" title="Círculo"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="3" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="17" cy="10" r="1.6"/><circle cx="15" cy="15" r="1.6"/><circle cx="10" cy="17" r="1.6"/><circle cx="5" cy="15" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="5" cy="5" r="1.6"/></svg></button>
+      <button data-mode="h" aria-pressed="false" aria-label="Modo horizontal" title="Horizontal"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><rect x="0.5" y="12" width="3" height="5" rx=".6"/><rect x="4.5" y="9" width="3" height="8" rx=".6"/><rect x="8.5" y="4" width="3" height="13" rx=".6"/><rect x="12.5" y="9" width="3" height="8" rx=".6"/><rect x="16.5" y="12" width="3" height="5" rx=".6"/></svg></button>
+    </div>
+    <div class="modes anim" style="--d:.8s">
+      <button id="theme" aria-pressed="false" aria-label="Cambiar a modo oscuro" title="Modo oscuro"><svg class="ic-moon" width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7z"/></svg><svg class="ic-sun" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="3.4" fill="currentColor" stroke="none"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"/></svg></button>
+      <button id="lang" aria-label="Cambiar idioma a inglés" title="Cambiar idioma a inglés"><svg class="ic-es" width="20" height="14" viewBox="0 0 60 40" style="border-radius:2px"><rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/></svg><svg class="ic-en" width="20" height="14" viewBox="0 0 60 40" style="border-radius:2px"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="12"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="7"/></svg></button>
+    </div>
+  </div>
+  <div class="list" id="list"></div>
+  <span class="row" id="idx"></span>
+</div>
+<main id="stage"><div id="ring"></div></main>
+
+<section id="aboutpg" aria-hidden="true" aria-label="Sobre mi">
+  <div class="ab-wrap">
+    <figure class="ab-photo" id="abphoto"></figure>
+    <div class="ab-text">
+      <h2 class="ab-title" data-i="ab_title">Sobre mi</h2>
+      <p class="ab-intro" data-i="ab_intro">Soy Mateo Cascante, diseñador gráfico nacido en Panamá y residente en Madrid.</p>
+      <div class="ab-grid">
+        <div><h3 data-i="ab_edu">Educación</h3><p data-i="ab_edu_t">UDIT<br>Grado en Multimedia y Diseño Gráfico</p></div>
+        <div><h3 data-i="ab_exp">Experiencia</h3><p data-i="ab_exp_t">Accenture<br>Prácticas en Diseño Gráfico</p></div>
+        <div><h3>Software</h3><p>Photoshop<br>Illustrator<br>InDesign<br>Figma</p><p>After Effects<br>Premiere Pro<br>DaVinci Resolve<br>TouchDesigner<br>Cinema 4D</p><p data-i="ab_html">HTML y CSS</p></div>
+        <div><h3 data-i="ab_lang">Idiomas</h3><p data-i="ab_lang_t">Español<br>Inglés<br>Francés</p>
+          <h3 style="margin-top:26px" data-i="ab_contact">Contacto</h3><p><a href="tel:+34695695662">+34 695695662</a><br><a href="mailto:mat.cascante@gmail.com">mat.cascante@gmail.com</a><br><a href="https://instagram.com/mattthyu" target="_blank" rel="noopener">Instagram @mattthyu</a><br><a href="#sobre-mi">LinkedIn</a></p></div>
+      </div>
+    </div>
+  </div>
+  <footer class="ab-foot">© 2026 Mateo Cascante</footer>
+</section>
+
+<section id="proj" aria-hidden="true" aria-label="Proyecto">
+  <aside class="pside">
+    <button class="back" id="back" data-i="back">‹ Volver</button>
+    <div class="ptext" id="ptext"></div>
+    <dl class="meta" id="pmeta"></dl>
+  </aside>
+  <div class="pgal" id="pgal"></div>
+</section>
+
+<script>
+// ✏️ EDITA AQUÍ TUS PROYECTOS: name = nombre (lista izquierda y hover), img = URL directa de la imagen
+// Imagen seleccionada en ImageKit: https://imagekit.io/dashboard/media-library/detail/6ae7347fead997d09a89107c
+// IMPORTANTE: reemplaza PEGA_AQUI_LA_URL_DIRECTA_DE_LA_IMAGEN_IMAGEKIT por la URL de entrega (delivery URL) del archivo; el enlace del dashboard no sirve como src de imagen.
+// (vacío = placeholder).
+// Campos opcionales por proyecto para su página:
+//   about: "texto sobre el proyecto", details: "más detalles",
+//   meta: [["Cliente","..."],["Año","..."],["Rol","..."]],
+//   gallery: ["url1","url2",...]  (imágenes de la derecha: 1ª ancha, luego de 2 en 2, otra ancha...)
+// ================================================================
+// PROYECTOS: pega las URL directas de ImageKit en los espacios "".
+// img = portada del carrusel. gallery = imágenes de la página interior.
+// Orden de gallery: 1 ancha, 2-3 cuadradas, 4 ancha, 5-6 cuadradas.
+// Si dejas un espacio vacío, se mantiene el recuadro gris.
+// La imagen 1 usa automáticamente la portada si su URL está vacía.
+// CARRUSEL de la imagen 1: en cada proyecto, el campo carousel:[...] añade imágenes ANCHAS extra
+//   que se muestran tras la IMAGEN 1 (flechas al hacer hover, puntos y cambio automático).
+//   Añade o quita líneas libremente; las vacías ("") se ignoran. Sin ninguna, la imagen 1 queda fija.
+// ================================================================
+const PROJECTS = [
+  {
+    name: "Ilustraciones Revista Jotdown",
+    img: "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Marino.jpg", // PORTADA DEL CARRUSEL
+    gallery: [
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/ajee.jpg?updatedAt=1795165966311", // IMAGEN 1 — ancha (por defecto usa la portada)
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/ches.jpg", // IMAGEN 2 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Magazine_Mockup_3.jpg", // IMAGEN 3 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Magazine_Mockup_4.jpg?updatedAt=1794928648674", // IMAGEN 4 — ancha
+      
+    ,],  
+    // ◀ ▶ CARRUSEL de la IMAGEN 1 — pega aquí imágenes anchas (16:9). Puedes añadir o quitar líneas.
+    carousel: [
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Sin%20t%C3%ADtulo-1.jpg?updatedAt=1794413205820", // DIAPOSITIVA 2 — ancha
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/wide.jpg?updatedAt=1795166304758", // DIAPOSITIVA 3 — ancha
+      "", // DIAPOSITIVA 4 — ancha
+    ],
+    about:"Serie de tres ilustraciones para artículos de la revista Jotdown: «El ajedrez en el espacio estelar», «<a href='https://www.jotdown.es/2023/01/como-ser-un-criptolai-de-exito/' target='_blank' rel='noopener'>Cómo ser un criptolai de éxito</a>» y «<a href='https://www.jotdown.es/2022/08/el-dispensario-marino/' target='_blank' rel='noopener'>El dispensario marino</a>».",
+    details:"Las ilustraciones combinan colores saturados de gran contraste con blanco y negro, en un estilo collage muy llamativo pensado para captar la atención del lector.",
+    about_en:"A series of three illustrations for articles in Jotdown magazine: “El ajedrez en el espacio estelar” (chess in outer space), “<a href='https://www.jotdown.es/2023/01/como-ser-un-criptolai-de-exito/' target='_blank' rel='noopener'>Cómo ser un criptolai de éxito</a>” (how to be a successful crypto-lai) and “<a href='https://www.jotdown.es/2022/08/el-dispensario-marino/' target='_blank' rel='noopener'>El dispensario marino</a>” (the marine dispensary).",
+    details_en:"The illustrations pair highly contrasting, saturated colours with black and white, in an eye-catching collage style designed to grab the reader's attention.",
+    meta:[["Tipo","Proyecto universitario / personal"],["Disciplina","Ilustración"]],
+    meta_en:[["Type","University / passion project"],["Discipline","Illustration"]]},
+
+  {
+    name: "Brutal Magazine",
+    img: "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/BRUTAL%20FANZINE_convertedg.jpg", // PORTADA DEL CARRUSEL
+    gallery: [
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Sin%20t%C3%ADtulo-1%20(1).jpg?updatedAt=1794412999338", // IMAGEN 1 — ancha (por defecto usa la portada)
+      "", // IMAGEN 2 — cuadrada
+      "", // IMAGEN 3 — cuadrada
+      "", // IMAGEN 4 — ancha
+      "", // IMAGEN 5 — cuadrada
+      ""  // IMAGEN 6 — cuadrada
+    ],
+    // ◀ ▶ CARRUSEL de la IMAGEN 1 — pega aquí imágenes anchas (16:9). Puedes añadir o quitar líneas.
+    carousel: [
+      "", // DIAPOSITIVA 2 — ancha
+      "", // DIAPOSITIVA 3 — ancha
+      "", // DIAPOSITIVA 4 — ancha
+    ],
+  about:"Brutal nace de un proyecto de fotografía en blanco y negro sobre edificios brutalistas de Madrid, con imágenes de modelo sobre fondos brutalistas. Después se desarrolló como producto editorial: una revista centrada en el enfoque artístico y contrastado de estas fotografías.",
+    details:"Retoqué las imágenes para reforzar el contraste y las presenté con recortes cuadrados y rectangulares en los que esa parte de la fotografía aparece alterada con mapas de degradado, jugando con el blanco y el negro.",
+    about_en:"Brutal started as a black-and-white photography project on brutalist buildings in Madrid, including model shots against brutalist backdrops. It was then developed into an editorial product: a magazine focused on the artistic, high-contrast approach of these photographs.",
+    details_en:"I retouched the images to reinforce the contrast and presented them with square and rectangular crops where that part of the photograph is altered with gradient maps, playing with black and white.",
+    meta:[["Tipo","Proyecto universitario / personal"],["Disciplina","Fotografía y diseño editorial"]],
+    meta_en:[["Type","University / passion project"],["Discipline","Photography & editorial design"]]},
+  {
+    name: "Prisma",
+    img: "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Recurso%207PRSIMA%20WHAA.jpg", // PORTADA DEL CARRUSEL
+    gallery: [
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Sin%20t%C3%ADtulo-1%20(1)WW.jpg?updatedAt=1794413665490", // IMAGEN 1 — ancha (por defecto usa la portada)
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/PRISSS2.jpg", // IMAGEN 2 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/SUB%20TIF.jpg?updatedAt=1795605468207", // IMAGEN 3 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/PRiss2.jpg?updatedAt=1795605177369", // IMAGEN 4 — ancha
+      "", // IMAGEN 5 — cuadrada
+      ""  // IMAGEN 6 — cuadrada
+    ],
+    // ◀ ▶ CARRUSEL de la IMAGEN 1 — pega aquí imágenes anchas (16:9). Puedes añadir o quitar líneas.
+    carousel: [
+      "", // DIAPOSITIVA 2 — ancha
+      "", // DIAPOSITIVA 3 — ancha
+      "", // DIAPOSITIVA 4 — ancha
+    ],
+    about:"Prisma es mi TFG: la creación de la identidad de una empresa que crea sesiones interactivas de música para realzar su valor emocional.",
+    details:"La primera sesión está dedicada al disco Vikorg, de la banda panameña Señor Loop, y marca el punto de partida del proyecto.",
+    about_en:"Prisma is my final degree project: the creation of the identity of a company that makes interactive music sessions to highlight music's emotional value.",
+    details_en:"The first session is dedicated to Vikorg, an album by the Panamanian band Señor Loop, and sets the starting point of the project.",
+    meta:[["Tipo","TFG (proyecto universitario)"],["Disciplina","Identidad de marca y experiencia interactiva"]],
+    meta_en:[["Type","Final degree project"],["Discipline","Brand identity & interactive experience"]]},
+ 
+  {
+    name: "Colección de Libros del teatro del Absurdo",
+    img: "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Godot%20(1).png", // PORTADA DEL CARRUSEL
+    gallery: [
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/godot.jpg", // IMAGEN 1 — ancha (por defecto usa la portada)
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Free_Book_Mockup_23.jpg", // IMAGEN 2 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Free_Book_Mockup_1.jpg", // IMAGEN 3 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/godooott.jpg?updatedAt=1795079459034", // IMAGEN 4 — ancha
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Free_Book_Mockup_82.jpg", // IMAGEN 5 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Free_Book_Mockup_5%20(1).jpg"  // IMAGEN 6 — cuadrada
+    ],
+    // ◀ ▶ CARRUSEL de la IMAGEN 1 — pega aquí imágenes anchas (16:9). Puedes añadir o quitar líneas.
+    carousel: [
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/bon2.jpg", // DIAPOSITIVA 2 — ancha
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/CHAUV.jpg", // DIAPOSITIVA 3 — ancha
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/UBU.jpg", // DIAPOSITIVA 4 — ancha
+       "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/RHYNO.jpg", // DIAPOSITIVA 4 — ancha
+    ],
+    about:"Colección de cinco libros del teatro del absurdo: Esperando a Godot, Las criadas, La cantante calva, Ubú rey y El rinoceronte.",
+    details:"La colección tiene un enfoque naíf y colorido, con un estilo collage inspirado en los sprites de los videojuegos de los 2000. Busca crear impacto visual y reflejar la temática y el tono cómico y absurdo de las obras.",
+    about_en:"A collection of five books from the Theatre of the Absurd: Waiting for Godot, The Maids, The Bald Soprano, Ubu Roi and Rhinoceros.",
+    details_en:"The collection takes a naïve, colourful approach, in a collage style inspired by early-2000s video game sprites. It aims to create visual impact while reflecting the themes and the comic, absurd tone of the plays.",
+    meta:[["Tipo","Proyecto universitario / personal"],["Disciplina","Diseño editorial e ilustración"]],
+    meta_en:[["Type","University / passion project"],["Discipline","Editorial design & illustration"]]},
+  {
+    name: "Café Ramillete",
+    img: "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/pexels-shijo-mathew-2152199938-40481328.jpg?updatedAt=1794829537852", // PORTADA DEL CARRUSEL
+    gallery: [
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/pexels-shijo-mathew-2152199938-40481328.jpg?updatedAt=1794829537852", // IMAGEN 1 — ancha (por defecto usa la portada)
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Free_Box_Mockup_2222.jpg?updatedAt=1795461798268", // IMAGEN 2 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/ramilletepurp.jpg", // IMAGEN 3 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Free_Box_Mockup_1.jpg?updatedAt=1795461234099", // IMAGEN 4 — ancha
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/big%20box%20ramillete.jpg", // IMAGEN 5 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/mockupp.jpg"  // IMAGEN 6 — cuadrada
+    ],
+    // ◀ ▶ CARRUSEL de la IMAGEN 1 — pega aquí imágenes anchas (16:9). Puedes añadir o quitar líneas.
+    carousel: [
+      "", // DIAPOSITIVA 2 — ancha
+      "", // DIAPOSITIVA 3 — ancha
+      "", // DIAPOSITIVA 4 — ancha
+    ],
+   about:"Ramillete es la marca de un café en grano de Boquete, en Chiriquí (Panamá), una zona de gran cultura cafetera y floral, considerada por muchos el hogar del mejor café del mundo.",
+    details:"La marca parte de esa doble riqueza, café y flores: un café de especialidad único, infusionado con el aroma de distintas flores de la zona.",
+    about_en:"Ramillete is the brand of a whole-bean coffee from Boquete, in Chiriquí (Panama), a region with a rich coffee and flower culture, considered by many to be home to the best coffee in the world.",
+    details_en:"The brand builds on that double richness of coffee and flowers: a unique specialty coffee infused with the aroma of different local flowers.",
+    meta:[["Tipo","Proyecto universitario / personal"],["Disciplina","Branding"]],
+    meta_en:[["Type","University / passion project"],["Discipline","Branding"]]},
+  {
+    name: "Four Seasons x Veuve Cliquot",
+    img: "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/ilustraci%C3%B3n%20copia%20(2).jpg", // PORTADA DEL CARRUSEL
+    gallery: [
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/nystate.jpg", // IMAGEN 1 — ancha (por defecto usa la portada)
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Citylight_Poster_Mockup.jpg", // IMAGEN 2 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/sidewalk-city-billboard-mockup-front-view.jpg", // IMAGEN 3 — cuadrada
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/GALLERY%20SCREEN%20MOCKUP.jpg", // IMAGEN 4 — ancha
+     
+    ],
+    // ◀ ▶ CARRUSEL de la IMAGEN 1 — pega aquí imágenes anchas (16:9). Puedes añadir o quitar líneas.
+    carousel: [
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/rivierafr.jpg", // DIAPOSITIVA 2 — ancha
+      "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/marrakechhh).jpg", // DIAPOSITIVA 3 — ancha
+      "", // DIAPOSITIVA 4 — ancha
+    ],
+      about:"Campaña publicitaria ficticia entre Four Seasons y Veuve Clicquot para promocionar los hoteles de Four Seasons en tres destinos: Nueva York, la Riviera Francesa y Marrakech.",
+    details:"La campaña se compone de tres carteles, uno por destino, realizados en un estilo collage sofisticado y lujoso. Un mapa de degradado tiñe cada cartel con el amarillo mostaza característico de Veuve Clicquot, que une las tres piezas como una misma familia visual.",
+    about_en:"A fictional advertising campaign between Four Seasons and Veuve Clicquot to promote Four Seasons hotels in three destinations: New York, the French Riviera and Marrakech.",
+    details_en:"The campaign is made up of three posters, one for each destination, created in a sophisticated, luxurious collage style. A gradient map tints each poster with Veuve Clicquot's signature mustard yellow, tying the three pieces together as one visual family.",
+    meta:[["Tipo","Proyecto universitario / personal"],["Disciplina","Diseño de campaña y cartelería"]],
+    meta_en:[["Type","University / passion project"],["Discipline","Campaign & poster design"]]},
+  {
+    name: "MUSEO MAD",
+    img: "https://ik.imagekit.io/trlmtfju1/IMG%20PORT/Recurso%2017-80.jpg", // PORTADA DEL CARRUSEL
+    gallery: [
+      "", // IMAGEN 1 — ancha (por defecto usa la portada)
+      "", // IMAGEN 2 — cuadrada
+      "", // IMAGEN 3 — cuadrada
+      "", // IMAGEN 4 — ancha
+      "", // IMAGEN 5 — cuadrada
+      ""  // IMAGEN 6 — cuadrada
+    ],
+    // ◀ ▶ CARRUSEL de la IMAGEN 1 — pega aquí imágenes anchas (16:9). Puedes añadir o quitar líneas.
+    carousel: [
+      "", // DIAPOSITIVA 2 — ancha
+      "", // DIAPOSITIVA 3 — ancha
+      "", // DIAPOSITIVA 4 — ancha
+    ],
+  about:"Rediseño de la identidad del MAD, Museum of Art and Design. El proyecto propone una nueva imagen para el museo que mezcla el estilo clásico y medieval con el minimalismo.",
+    details:"El enfoque combina la elegancia y la solemnidad de lo clásico y lo medieval con la limpieza y el orden del minimalismo. Esa mezcla da lugar a una identidad sobria y atemporal, que dialoga con el carácter de un museo de arte y diseño sin perder simplicidad.",
+    about_en:"A redesign of the identity of MAD, the Museum of Art and Design. The project proposes a new image for the museum that blends classic and medieval style with minimalism.",
+    details_en:"The approach combines the elegance and solemnity of the classic and the medieval with the clarity and order of minimalism. This blend results in a sober, timeless identity that fits the character of an art and design museum while staying simple.",
+    meta:[["Tipo","Proyecto universitario / personal"],["Disciplina","Branding"]],
+    meta_en:[["Type","University / passion project"],["Discipline","Branding"]]}
+];
+
+const SPEED = 8;            // grados por segundo
+const SMIN = 0.18, SMAX = 1.6; // tamaño relativo: izquierda / derecha
+const ROW = 24;             // separación vertical de la lista (px)
+const IDLE = 3000;          // ms sin usar el ratón para que vuelva el giro automático
+
+const colors=["#5b7fd6","#d9534f","#e8c547","#3f8f6b","#8a6bbf","#e08a3c","#4aa3b8","#444"];
+const ph=(n,c)=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="${c}"/><text x="200" y="285" font-size="140" text-anchor="middle" fill="rgba(255,255,255,.85)" font-family="sans-serif">${n}</text></svg>`);
+const norm=d=>((d+180)%360+360)%360-180;
+const slug=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+PROJECTS.forEach(p=>p.slug=slug(p.name));
+// ---- Textos en español / inglés (campos opcionales por proyecto: about_en, details_en, meta_en) ----
+const T={
+ es:{nav_work:"Trabajos",nav_about:"Sobre mi",intro:"Estudio personal de diseño gráfico. Cada proyecto se convierte en un caso de estudio, desarrollado con cuidado y atención al detalle.",contact:"Contacto:",back:"‹ Volver",p_about:"Sobre el proyecto",p_details:"Detalles",d_about:"Aquí va la descripción del proyecto: qué es, para quién se hizo y cuál era el objetivo.",d_details:"Aquí van los detalles del proyecto: concepto, proceso, herramientas y decisiones de diseño.",m_client:"Cliente",car_prev:"Anterior",car_next:"Siguiente",m_year:"Año",m_role:"Rol",ab_title:"Sobre mi",ab_intro:"Soy Mateo Cascante, diseñador gráfico nacido en Panamá y residente en Madrid.",ab_edu:"Educación",ab_edu_t:"UDIT<br>Grado en Multimedia y Diseño Gráfico",ab_exp:"Experiencia",ab_exp_t:"Accenture<br>Prácticas en Diseño Gráfico",ab_html:"HTML y CSS",ab_lang:"Idiomas",ab_lang_t:"Español<br>Inglés<br>Francés",ab_contact:"Contacto",l_circle:"Modo círculo",l_h:"Modo horizontal",l_dark:"Cambiar a modo oscuro",l_light:"Cambiar a modo claro",l_lang:"Cambiar idioma a inglés"},
+ en:{nav_work:"Work",nav_about:"About",intro:"Personal graphic design studio. Each project becomes a case study, developed with care and attention to detail.",contact:"Contact:",back:"‹ Back",p_about:"About the project",p_details:"Details",d_about:"Project description goes here: what it is, who it was made for and what the goal was.",d_details:"Project details go here: concept, process, tools and design decisions.",m_client:"Client",car_prev:"Previous",car_next:"Next",m_year:"Year",m_role:"Role",ab_title:"About me",ab_intro:"I'm Mateo Cascante, a graphic designer born in Panama and based in Madrid.",ab_edu:"Education",ab_edu_t:"UDIT<br>Bachelor's Degree in Multimedia and Graphic Design",ab_exp:"Experience",ab_exp_t:"Accenture<br>Graphic Design Internship",ab_html:"HTML and CSS",ab_lang:"Languages",ab_lang_t:"Spanish<br>English<br>French",ab_contact:"Contact",l_circle:"Circle mode",l_h:"Horizontal mode",l_dark:"Switch to dark mode",l_light:"Switch to light mode",l_lang:"Switch language to Spanish"}
+};
+
+const ring=document.getElementById("ring"), listEl=document.getElementById("list");
+const idx=document.getElementById("idx");
+const P=PROJECTS.length, N=P*2, STEP=360/N; // las imágenes se repiten para llenar el círculo
+let ang=0,vel=0,paused=false,tgt=null,auto=true,R=300,shown=-1,last=performance.now(),t0=null,uiT0=0,ready=false,lastInput=0,mode="circle",mix=0,BW=89,WC=300,TAB=[],wdAng=0,wdT=0;
+
+// ---- Animación de entrada: el círculo aparece pequeño y se agranda mientras gira ----
+const TOTAL=2500; // duración total de la entrada en ms
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const easeOut=x=>1-Math.pow(1-x,3);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+// Entrada: el círculo aparece pequeño en el centro y se va agrandando mientras gira, frenando hasta quedar en su sitio
+const GROW_DELAY=150, GROW_DUR=2200; // ms: cuándo empieza y cuánto tarda en alcanzar su tamaño
+const SPIN=Math.PI*3; // cuánto gira durante la entrada (radianes; 2π = una vuelta)
+function introPose(it,k,cx,cy,cs){
+  const u=clamp((it-GROW_DELAY)/GROW_DUR), e=1-Math.pow(1-u,2.4); // crece rápido al principio y se asienta suave
+  const r=Math.hypot(cx,cy)*(.04+.96*e), a=Math.atan2(cy,cx)-(1-e)*SPIN; // el ángulo avanza en el mismo sentido que el giro del carrusel
+  return [Math.cos(a)*r, Math.sin(a)*r, .09+(cs-.09)*e, clamp((u-.1)/.4), clamp(it/250)]; // x, y, escala, opacidad de la imagen, opacidad del conjunto
+}
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const canHover=matchMedia("(hover:hover)").matches; // en táctil no hay pausa por hover
+
+const items=PROJECTS.concat(PROJECTS).map((p,k)=>{
+  const i=k%P, a=document.createElement("a");
+  a.className="item"; a.href="#"+p.slug; a.setAttribute("aria-label",p.name);
+  a.innerHTML=`<div class="card"><img alt="${p.name}" src="${p.img||ph(i+1,colors[i%colors.length])}" draggable="false"></div><span class="label">${p.name}</span>`;
+  a.addEventListener("mouseenter",()=>{if(canHover){a.hov=true;paused=true;}});
+  a.addEventListener("mouseleave",()=>{a.hov=false;paused=false;});
+  a.addEventListener("click",e=>{
+    if(!ready){e.preventDefault();return;}
+    const d=norm(-(ang+k*STEP));
+    e.preventDefault();
+    const go=()=>{ if(Math.abs(d)>3){tgt=ang+d;auto=false;lastInput=performance.now();} };
+    if(matchMedia("(hover:none)").matches&&!a.classList.contains("on")){items.forEach(x=>x.classList.remove("on"));a.classList.add("on");paused=true;go();return;} // en táctil: 1er toque selecciona, 2º abre
+    go();
+    setTimeout(()=>{location.hash=p.slug},Math.abs(d)>3?450:0); // primero lo lleva a su sitio, luego abre el proyecto
+  });
+  a.im=a.querySelector("img");a.cd=a.querySelector(".card");
+  ring.appendChild(a); return a;
+});
+
+const names=PROJECTS.map((p,i)=>{
+  const d=document.createElement("div"); d.className="name"; d.textContent=p.name;
+  d.addEventListener("click",()=>{
+    if(!ready)return;
+    const a=norm(-(ang+i*STEP)), b=norm(-(ang+(i+P)*STEP));
+    tgt=ang+(Math.abs(a)<=Math.abs(b)?a:b); auto=false; lastInput=performance.now();
+  });
+  listEl.appendChild(d); return d;
+});
+
+// ---- Modo horizontal: anchura de cada imagen según su distancia al centro (d en unidades de imagen) ----
+const TS=.05, GAP=14;
+const wd=d=>WC*(.38+.62*Math.pow(Math.max(0,1-Math.abs(d)/3.2),1.4));
+function buildTab(){TAB=[0];for(let i=1;i<=Math.round(N/2/TS);i++)TAB[i]=TAB[i-1]+(wd(i*TS-TS/2)+GAP)*TS;}
+function xOf(d){const a=Math.abs(d)/TS,i=Math.floor(a),v=TAB[i]+((TAB[i+1]??TAB[i])-TAB[i])*(a-i);return d<0?-v:v;}
+document.querySelectorAll(".modes button[data-mode]").forEach(b=>b.addEventListener("click",()=>{
+  if(!ready)return;
+  mode=b.dataset.mode;
+  document.body.classList.toggle("h",mode==="h");
+  document.querySelectorAll(".modes button[data-mode]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  items.forEach(x=>x.classList.remove("on"));
+}));
+
+function size(){
+  const m=Math.min(innerWidth,innerHeight);
+  R=m*.36;
+  BW=Math.max(54,m*.095);
+  ring.style.setProperty("--w",BW+"px");
+  WC=Math.min(innerWidth*.17,innerHeight*.34); buildTab();
+}
+addEventListener("resize",size);
+
+addEventListener("wheel",e=>{
+  if(!ready||document.body.classList.contains("frozen"))return;
+  auto=false; lastInput=performance.now(); if(tgt===null)tgt=ang;
+  tgt+=(e.deltaMode===1?e.deltaY*30:e.deltaY)*.15;
+},{passive:true});
+// clic en el fondo: reanuda el giro automático
+document.getElementById("stage").addEventListener("click",e=>{
+  if(e.target.closest(".item"))return;
+  paused=false; items.forEach(x=>x.classList.remove("on"));
+  tgt=null; auto=true;
+});
+
+function frame(t){
+  const dt=Math.max(0,Math.min(.05,(t-last)/1000)); last=t;
+  if(t0===null){t0=t;}
+  const it=t-t0;
+  ring.style.visibility="visible";
+  const frozen=document.body.classList.contains("frozen");
+  if(!ready&&(it>=TOTAL||frozen)){ready=true;uiT0=t;document.body.classList.add("ready");items.forEach(el=>{el.im.style.opacity=1;el.cd.style.background="";el.style.opacity="";});}
+  if(frozen){requestAnimationFrame(frame);return;} // con una página abierta el carrusel se queda quieto
+  if(canHover&&paused&&!items.some(el=>el.matches(":hover")))paused=false; // evita que la pausa por hover se quede "pegada"
+  if(tgt!==null){
+    ang+=(tgt-ang)*Math.min(1,dt*6);
+    // tras unos segundos sin usar el ratón, vuelve el giro automático
+    if(ready&&Math.abs(tgt-ang)<.3&&t-lastInput>IDLE){tgt=null;auto=true;vel=0;}
+  }
+  else{
+    const target=!auto||!ready?0:paused?SPEED*.25:SPEED; // el giro ignora el ajuste "reducir movimiento" del sistema
+    vel+=(target-vel)*Math.min(1,dt*4);
+    ang+=vel*dt;
+  }
+  // seguridad: si en la home el carrusel lleva 2,5 s sin moverse y no estás interactuando, se reactiva el giro
+  if(Math.abs(ang-wdAng)>.05){wdAng=ang;wdT=t;}
+  else if(t-wdT>2500&&t-lastInput>IDLE&&!items.some(el=>el.matches(":hover"))){tgt=null;auto=true;paused=false;vel=0;wdT=t;}
+  mix+=((mode==="h"?1:0)-mix)*Math.min(1,dt*5); if(Math.abs((mode==="h"?1:0)-mix)<.002)mix=mode==="h"?1:0;
+  // imágenes (círculo / horizontal)
+  items.forEach((el,k)=>{
+    const r=(ang+k*STEP)*Math.PI/180;
+    const hov=el.hov||el.classList.contains("on");
+    let s=SMIN+(SMAX-SMIN)*Math.pow((1+Math.cos(r))/2,1.5);
+    if(hov) s=Math.max(s,1);
+    let cx=Math.cos(r)*R, cy=Math.sin(r)*R;
+    if(mix>0){ // mezcla con la disposición horizontal (abajo, grande en el centro)
+      const dd=norm(ang+k*STEP)/STEP, wp=wd(dd), hs=wp/BW;
+      cx+=(xOf(dd)-cx)*mix; cy+=(innerHeight/2-40-.625*wp-cy)*mix; s+=(hs-s)*mix;
+    }
+    if(el.cs===undefined) el.cs=s;
+    if(ready) el.cs+=(s-el.cs)*Math.min(1,dt*10); else el.cs=s;
+    let sc=el.cs;
+    if(!ready){
+      const [x,y,z,io,ao]=introPose(it,k,cx,cy,s);
+      cx=x;cy=y;sc=z; el.style.opacity=ao; el.im.style.opacity=io; el.cd.style.background=`rgba(17,17,17,${1-io})`;
+    }
+    el.style.zIndex=hov?100:Math.round(sc*10);
+    el.style.setProperty("--is",sc);
+    el.style.transform=`translate(${cx}px,${cy}px) scale(${sc})`;
+  });
+  // lista de nombres sincronizada con el carrusel
+  const cp=(((-ang/STEP)%P)+P)%P;
+  names.forEach((el,i)=>{
+    const rel=(((i-cp+P/2)%P)+P)%P-P/2;
+    const w=Math.max(0,1-Math.abs(rel)), g=dark?Math.round(105+133*w):Math.round(189-172*w); // gris → negro al llegar a la derecha
+    el.style.color=`rgb(${g},${g},${g})`;
+    const ue=ready?ease(clamp((t-uiT0-500-i*70)/700)):0;
+    el.style.opacity=Math.max(0,Math.min(1,(P/2-Math.abs(rel))/2))*ue;
+    el.style.transform=`translate(${(1-ue)*-18}px,calc(-50% + ${rel*ROW}px))`;
+  });
+  const near=Math.round(cp)%P, o=Math.max(0,1-Math.abs(cp-Math.round(cp))*2);
+  if(near!==shown){shown=near;idx.textContent=String(near+1).padStart(2,"0");}
+  idx.style.opacity=o*(ready?ease(clamp((t-uiT0-800)/700)):0);
+  requestAnimationFrame(frame);
+}
+// ---- Páginas de proyecto (ruta con #nombre-del-proyecto) ----
+const proj=document.getElementById("proj"), ptext=document.getElementById("ptext"), pmeta=document.getElementById("pmeta"), pgal=document.getElementById("pgal"), back=document.getElementById("back");
+// ---- Carrusel de la imagen 1 de cada proyecto ----
+const CAR_MS=7000; // ms entre cambios automáticos
+let carTimer=null;
+pgal.addEventListener("load",e=>{ if(e.target.tagName==="IMG") e.target.classList.add("ok"); },true); // las imágenes aparecen con fundido al terminar de cargar
+const CHEV={prev:'<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg>',next:'<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>'};
+function carHTML(p,slides,L){
+  return `<div class="blk full car" style="--i:0" role="group" aria-roledescription="carousel" aria-label="${p.name}"><div class="car-slides">${slides.map((s,k)=>`<div class="car-slide"><img src="${s}" alt="${p.name} — ${k+1}/${slides.length}"${k?' loading="lazy"':''} draggable="false"></div>`).join("")}</div><button class="car-btn prev" aria-label="${L.car_prev}">${CHEV.prev}</button><button class="car-btn next" aria-label="${L.car_next}">${CHEV.next}</button><div class="car-dots">${slides.map((_,k)=>`<button class="car-dot${k?"":" on"}" data-k="${k}" aria-label="${k+1}"></button>`).join("")}</div></div>`;
+}
+function setupCarousel(car){
+  clearInterval(carTimer); if(!car)return;
+  const sl=[...car.querySelectorAll(".car-slide")], dots=[...car.querySelectorAll(".car-dot")], n=sl.length;
+  let cur=0, busy=false, hold=false;
+  sl.forEach((s,k)=>{ s.style.transform=k?"translateX(30%)":"translateX(0)"; s.style.opacity=k?"0":"1"; s.style.zIndex=k?"0":"1"; });
+  function go(to,dir){
+    if(busy||to===cur)return; busy=true;
+    const a=sl[cur], b=sl[to];
+    b.style.transition="none"; b.style.transform=`translateX(${dir*30}%)`; b.style.opacity="0"; b.style.zIndex="2"; a.style.zIndex="1"; b.offsetWidth; b.style.transition="";
+    a.style.transform=`translateX(${-dir*30}%)`; b.style.transform="translateX(0)"; b.style.opacity="1"; // la nueva entra deslizando y con fundido por encima de la anterior
+    dots[cur].classList.remove("on"); dots[to].classList.add("on"); cur=to;
+    setTimeout(()=>{ a.style.transition="none"; a.style.opacity="0"; a.offsetWidth; a.style.transition=""; busy=false; },1900);
+  }
+  const next=()=>go((cur+1)%n,1), prev=()=>go((cur-1+n)%n,-1);
+  const restart=()=>{ clearInterval(carTimer); carTimer=setInterval(()=>{ if(!hold&&!document.hidden&&proj.classList.contains("open")) next(); },CAR_MS); };
+  car.querySelector(".next").addEventListener("click",()=>{next();restart();});
+  car.querySelector(".prev").addEventListener("click",()=>{prev();restart();});
+  dots.forEach(d=>d.addEventListener("click",()=>{const k=+d.dataset.k; go(k,k>cur?1:-1); restart();}));
+  let mp=null; // pausa solo si el ratón se mueve de verdad sobre el carrusel (no si solo se queda encima tras abrir el proyecto)
+  car.addEventListener("mousemove",e=>{ if(!mp){mp=[e.clientX,e.clientY];return;} if(Math.hypot(e.clientX-mp[0],e.clientY-mp[1])>6)hold=true; });
+  car.addEventListener("mouseleave",()=>{hold=false;mp=null;});
+  let sx=null; // deslizar con el dedo
+  car.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;},{passive:true});
+  car.addEventListener("touchend",e=>{ if(sx===null)return; const dx=e.changedTouches[0].clientX-sx; sx=null; if(Math.abs(dx)>40){dx<0?next():prev();restart();} });
+  restart();
+}
+function show(i){
+  const p=PROJECTS[i], g=(p.gallery&&p.gallery.length)?p.gallery:["","","","","",""];
+  const L=T[lang], en=lang==="en";
+  const about=(en&&p.about_en)||p.about||L.d_about, det=(en&&p.details_en)||p.details||L.d_details, meta=(en&&p.meta_en)||p.meta||[[L.m_client,"—"],[L.m_year,"—"],[L.m_role,"—"]];
+  ptext.innerHTML=`<h2>${p.name}</h2><div><div class="plabel">${L.p_about}</div><p>${about}</p></div><div><div class="plabel">${L.p_details}</div><p>${det}</p></div>`;
+  pmeta.innerHTML=meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  const slides=[g[0]||p.img,...(p.carousel||[])].filter(Boolean);
+  pgal.innerHTML=g.map((u,j)=>{const src=u||(j===0?p.img:"");if(j===0&&slides.length>1)return carHTML(p,slides,L);return `<div class="blk${j%3===0?" full":""}" style="--i:${j}">${src?`<img src="${src}" alt="${p.name} — imagen ${j+1}" loading="lazy" draggable="false">`:"IMG "+String(j+1).padStart(2,"0")}</div>`;}).join("");
+  pgal.querySelectorAll("img").forEach(im=>{ if(im.complete&&im.naturalWidth) im.classList.add("ok"); });
+  setupCarousel(pgal.querySelector(".car"));
+  pgal.scrollTop=0; proj.scrollTop=0;
+  proj.classList.add("open"); proj.setAttribute("aria-hidden","false"); document.body.classList.add("proj"); setFrozen();
+  back.focus({preventScroll:true});
+}
+function hide(){ clearInterval(carTimer); proj.classList.remove("open"); proj.setAttribute("aria-hidden","true"); document.body.classList.remove("proj"); setFrozen(); items.forEach(x=>x.classList.remove("on")); paused=false; }
+function setFrozen(){ document.body.classList.toggle("frozen",document.body.classList.contains("proj")||document.body.classList.contains("pg-about")); }
+// ---- Página "Sobre mi" ----
+const ABOUT_IMGS=[ // ✏️ FOTOS de "Sobre mi" (unas 5). Con el ratón encima del recuadro van cambiando; las líneas vacías ("") se ignoran. Puedes añadir o quitar.
+  "https://ik.imagekit.io/trlmtfju1/gifss/signal-2025-01-08-22-59-51-225-2.gif?updatedAt=1736376604602", // FOTO 1 — la que se ve por defecto
+  "", // FOTO 2
+  "", // FOTO 3
+  "", // FOTO 4
+  "", // FOTO 5
+];
+const ABOUT_MS=650; // ms entre fotos mientras el ratón está sobre el recuadro (más bajo = más rápido)
+const aboutEl=document.getElementById("aboutpg"), abPhoto=document.getElementById("abphoto"), navA=document.querySelectorAll(".nav a");
+const aboutImgs=ABOUT_IMGS.filter(Boolean);
+abPhoto.innerHTML=aboutImgs.length?aboutImgs.map((u,k)=>`<img src="${u}" alt="Mateo Cascante ${k+1}" draggable="false"${k?"":' class="on"'}>`).join(""):"FOTO";
+(function(){ // la foto cambia solo mientras el ratón está encima del recuadro
+  const im=[...abPhoto.querySelectorAll("img")]; if(im.length<2)return;
+  aboutImgs.slice(1).forEach(u=>{ new Image().src=u; }); // precarga para que no haya saltos
+  abPhoto.classList.add("multi");
+  let cur=0, timer=null;
+  const goTo=k=>{ im[cur].classList.remove("on"); cur=k; im[cur].classList.add("on"); };
+  const next=()=>goTo((cur+1)%im.length);
+  abPhoto.addEventListener("mouseenter",()=>{ clearInterval(timer); next(); timer=setInterval(next,ABOUT_MS); });
+  abPhoto.addEventListener("mouseleave",()=>{ clearInterval(timer); goTo(0); });
+  abPhoto.addEventListener("click",()=>{ if(matchMedia("(hover:none)").matches) next(); }); // en táctil: un toque = siguiente foto
+})();
+function aboutShow(){ aboutEl.scrollTop=0; aboutEl.classList.add("open"); aboutEl.setAttribute("aria-hidden","false"); document.body.classList.add("pg-about"); setFrozen(); }
+function aboutHide(){ aboutEl.classList.remove("open"); aboutEl.setAttribute("aria-hidden","true"); document.body.classList.remove("pg-about"); setFrozen(); }
+function route(){
+  const wasFrozen=document.body.classList.contains("frozen");
+  const h=location.hash.slice(1), i=PROJECTS.findIndex(p=>p.slug===h), isAbout=h==="sobre-mi";
+  if(i>=0){ aboutHide(); show(i); }
+  else if(isAbout){ hide(); aboutShow(); }
+  else { hide(); aboutHide(); if(wasFrozen){ tgt=null; auto=true; vel=0; } } // al volver a la home, el giro automático se reanuda al instante
+  navA[0].classList.toggle("cur",!isAbout); navA[1].classList.toggle("cur",isAbout);
+}
+// ---- Modo claro / oscuro ----
+const root=document.documentElement, themeBtn=document.getElementById("theme");
+let dark=false; try{ dark=localStorage.getItem("theme")==="dark"; }catch(e){}
+function applyTheme(){ root.classList.toggle("dark",dark); themeBtn.setAttribute("aria-pressed",dark); const L=T[lang]; themeBtn.setAttribute("aria-label",dark?L.l_light:L.l_dark); themeBtn.title=dark?L.l_light:L.l_dark; }
+themeBtn.addEventListener("click",()=>{ dark=!dark; try{ localStorage.setItem("theme",dark?"dark":"light"); }catch(e){} applyTheme(); });
+// ---- Idioma ES / EN ----
+let lang="es"; try{ lang=localStorage.getItem("lang")==="en"?"en":"es"; }catch(e){}
+const langBtn=document.getElementById("lang");
+function applyLang(){
+  const L=T[lang];
+  root.classList.toggle("en",lang==="en"); root.lang=lang;
+  document.querySelectorAll("[data-i]").forEach(el=>{ el.innerHTML=L[el.dataset.i]; });
+  const gm=document.querySelectorAll(".modes button[data-mode]");
+  gm[0].setAttribute("aria-label",L.l_circle); gm[0].title=L.l_circle; gm[1].setAttribute("aria-label",L.l_h); gm[1].title=L.l_h;
+  langBtn.setAttribute("aria-label",L.l_lang); langBtn.title=L.l_lang;
+  applyTheme();
+  if(proj.classList.contains("open")) route();
+}
+langBtn.addEventListener("click",()=>{ lang=lang==="es"?"en":"es"; try{ localStorage.setItem("lang",lang); }catch(e){} applyLang(); });
+applyLang();
+back.addEventListener("click",()=>{location.hash="trabajos";});
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.body.classList.contains("frozen")) location.hash="trabajos"; });
+addEventListener("hashchange",route);
+route();
+
+size(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
